@@ -513,13 +513,17 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   .yearbar .yr-y{flex:1 1 0;min-width:0;padding:8px 2px;border-radius:10px;border:1.5px solid var(--border);
     background:var(--surface);font-weight:700;font-size:13px;color:var(--muted);cursor:pointer;text-align:center}
   .yearbar .yr-y.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+  .log-mhead{font-size:12px;font-weight:800;color:var(--muted);margin:14px 4px 8px;text-transform:uppercase;letter-spacing:.03em}
+  .log-mhead:first-child{margin-top:4px}
+  #seg-fuelview button.active,#seg-maintview button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
 </style>
 </head>
 <body>
 <div class="appbar">
   <div>
     <h1><i class="fa-solid fa-car-side"></i> <span data-i18n="appTitle"></span></h1>
-    <div class="sub"><span data-i18n="appSub"></span> <span style="opacity:.75">· v1.19.15</span></div>
+    <div class="sub"><span data-i18n="appSub"></span> <span style="opacity:.75">· v1.19.16</span></div>
   </div>
 </div>
 
@@ -560,6 +564,7 @@ a { color: var(--color-link, var(--color-primary)); }</style>
 <div class="view" id="view-fuel">
   <div class="section-title" data-i18n="fuelLog"></div>
   <div class="yearbar" id="yearbar-fuel"></div>
+  <div class="seg" id="seg-fuelview"><button data-fv="full" onclick="setLogView('fuel','full')" data-i18n="lgFull"></button><button data-fv="month" onclick="setLogView('fuel','month')" data-i18n="lgByMonth"></button></div>
   <div id="fuel-list"></div>
 </div>
 
@@ -567,6 +572,7 @@ a { color: var(--color-link, var(--color-primary)); }</style>
 <div class="view" id="view-maint">
   <div class="section-title" data-i18n="maintLog"></div>
   <div class="yearbar" id="yearbar-maint"></div>
+  <div class="seg" id="seg-maintview"><button data-mv2="full" onclick="setLogView('maint','full')" data-i18n="lgFull"></button><button data-mv2="month" onclick="setLogView('maint','month')" data-i18n="lgByMonth"></button></div>
   <div id="maint-list"></div>
 </div>
 
@@ -820,7 +826,7 @@ const T = {
     chartKm:'ק"מ לחודש', chartFuel:"עלות דלק חודשית (₪)", chartCons:'צריכת דלק (ק"מ/ליטר)',
     chartTotal:"עלות כוללת לחודש (דלק + תחזוקה, ₪)", chartBal:"מאזן חודשי (₪)",
     chartLoan:"מצב ההלוואה (₪)", lvBoth:"קרן + ריבית", lvPrincipal:"קרן בלבד", lvInterest:"ריבית בלבד",
-    mvMonthly:"חודשי", mvCumulative:"מצטבר",
+    mvMonthly:"חודשי", mvCumulative:"מצטבר", lgFull:"תצוגה מלאה", lgByMonth:"לפי חודשים",
     serMonthly:"חודשי", serCum:"ממוצע מצטבר",
     fuelLog:"יומן תדלוקים",
     odoHint:"הקישו על שורת חודש כדי להזין או לערוך את קריאת המד.",
@@ -905,7 +911,7 @@ const T = {
     chartKm:"Km per month", chartFuel:"Monthly fuel cost (₪)", chartCons:"Fuel consumption (km/L)",
     chartTotal:"Total cost per month (fuel + maintenance, ₪)", chartBal:"Monthly balance (₪)",
     chartLoan:"Loan breakdown (₪)", lvBoth:"Principal + interest", lvPrincipal:"Principal only", lvInterest:"Interest only",
-    mvMonthly:"Monthly", mvCumulative:"Cumulative",
+    mvMonthly:"Monthly", mvCumulative:"Cumulative", lgFull:"Full list", lgByMonth:"By month",
     serMonthly:"Monthly", serCum:"Cumulative avg.",
     fuelLog:"Fuel log",
     odoHint:"Tap a month row to enter or edit its odometer reading.",
@@ -1042,7 +1048,7 @@ const SEED = {
   car:{make:"טויוטה",model:"יאריס",trim:"",year:"2026",name:"יאריס 2026", startDate:"2026-08-25", startOdo:9, used:false},
   loan:{enabled:true, amount:105000, terms:60, firstMonth:"2026-12", includeInCost:true, costMode:"interest"},
   loanPayments:[],
-  prefs:{showLoan:true, loanView:"both", chartViews:{km:"monthly",fuel:"monthly",total:"monthly",bal:"monthly"}, charts:{km:true,fuel:true,cons:true,total:true,bal:true,loan:true}},
+  prefs:{showLoan:true, loanView:"both", logView:{fuel:"full",maint:"full"}, chartViews:{km:"monthly",fuel:"monthly",total:"monthly",bal:"monthly"}, charts:{km:true,fuel:true,cons:true,total:true,bal:true,loan:true}},
   odometer:{"2026-8":366,"2026-9":1847,"2026-10":2967,"2026-11":4218}
 };
 let DB = load();
@@ -1058,6 +1064,8 @@ function load(){ let d; try{ const r=store.get(KEY); if(r) d=JSON.parse(r);}catc
   if(!d.prefs.charts||typeof d.prefs.charts!=="object") d.prefs.charts={};
   ["km","fuel","cons","total","bal","loan"].forEach(k=>{ if(typeof d.prefs.charts[k]!=="boolean") d.prefs.charts[k]=true; });
   if(!d.prefs.loanView) d.prefs.loanView="both";
+  if(!d.prefs.logView||typeof d.prefs.logView!=="object") d.prefs.logView={fuel:"full",maint:"full"};
+  ["fuel","maint"].forEach(k=>{ if(d.prefs.logView[k]!=="month") d.prefs.logView[k]="full"; });
   if(!d.prefs.chartViews||typeof d.prefs.chartViews!=="object") d.prefs.chartViews={};
   ["km","fuel","total","bal"].forEach(k=>{ if(d.prefs.chartViews[k]!=="cumulative") d.prefs.chartViews[k]="monthly"; });
   return d; }
@@ -1315,23 +1323,36 @@ function renderDash(){
   }catch(e){ console.warn('chart render skipped:', e); }
 }
 
+function setLogView(which,v){ if(!DB.prefs.logView) DB.prefs.logView={}; DB.prefs.logView[which]=v; save(); (which==='fuel'?renderFuel:renderMaint)(); }
+function logView(which){ return (DB.prefs&&DB.prefs.logView&&DB.prefs.logView[which])||'full'; }
+function markLogSeg(which){ const id=which==='fuel'?'seg-fuelview':'seg-maintview'; const attr=which==='fuel'?'data-fv':'data-mv2';
+  document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('active', b.getAttribute(attr)===logView(which))); }
+function fuelRow(f){
+  const d=new Date(f.date), ds=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+  const ppl=(f.cost/f.liters);
+  return `<div class="row">
+    <button class="del" onclick="delFuel('${f.date}',${f.liters},${f.cost})"><i class="fa-solid fa-trash-can"></i></button>
+    <div style="flex:1;text-align:start">
+      <div class="d">${ds}</div>
+      <div class="meta">${f.liters.toLocaleString(lang==='he'?'he-IL':'en-US',{maximumFractionDigits:3})} ${t('liters')} · ${ppl.toFixed(2)} ${t('perL')}</div>
+    </div>
+    <div class="cost">${f.cost.toFixed(2)} ₪</div>
+  </div>`;
+}
 function renderFuel(){
   const el=document.getElementById('fuel-list'); if(!el) return;
-  yearbar('yearbar-fuel', renderFuel);
+  yearbar('yearbar-fuel', renderFuel); markLogSeg('fuel');
   const ups=[...DB.fillups].filter(f=>new Date(f.date).getFullYear()===selYear).sort((a,b)=>b.date.localeCompare(a.date));
   if(!ups.length){ el.innerHTML=`<div class="empty">${lang==='he'?('אין תדלוקים בשנת '+selYear+'.<br>לחצו על + כדי להוסיף.'):('No fill-ups in '+selYear+'.<br>Tap + to add.')}</div>`; return; }
-  el.innerHTML=ups.map(f=>{
-    const d=new Date(f.date), ds=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
-    const ppl=(f.cost/f.liters);
-    return `<div class="row">
-      <button class="del" onclick="delFuel('${f.date}',${f.liters},${f.cost})"><i class="fa-solid fa-trash-can"></i></button>
-      <div style="flex:1;text-align:start">
-        <div class="d">${ds}</div>
-        <div class="meta">${f.liters.toLocaleString(lang==='he'?'he-IL':'en-US',{maximumFractionDigits:3})} ${t('liters')} · ${ppl.toFixed(2)} ${t('perL')}</div>
-      </div>
-      <div class="cost">${f.cost.toFixed(2)} ₪</div>
-    </div>`;
-  }).join('');
+  if(logView('fuel')==='month'){
+    let html='', curM=-1;
+    ups.forEach(f=>{ const m=new Date(f.date).getMonth();
+      if(m!==curM){ curM=m; html+=`<div class="log-mhead">${heMonths()[m]} ${selYear}</div>`; }
+      html+=fuelRow(f); });
+    el.innerHTML=html;
+  }else{
+    el.innerHTML=ups.map(fuelRow).join('');
+  }
 }
 
 function renderMonths(){
@@ -1484,25 +1505,34 @@ async function pullGS(){
 }
 
 /* ---------- maintenance ---------- */
+function maintRow(x){
+  const d=new Date(x.date), ds=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+  const desc=x.desc?` · ${x.desc}`:"";
+  const tag = x.annual ? ` <span style="background:var(--teal);color:#fff;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:700">${t('annualTag')}</span>` : "";
+  const sub = x.annual ? `${ds}${desc} · ${t('perMonth')(( Number(x.cost)/12).toFixed(0))}` : `${ds}${desc}`;
+  return `<div class="row">
+    <button class="del" onclick="delMaint('${x.date}','${(x.cat||'').replace(/'/g,'')}','${(x.desc||'').replace(/'/g,'')}',${x.cost})"><i class="fa-solid fa-trash-can"></i></button>
+    <div style="flex:1;text-align:start">
+      <div class="d">${x.cat||''}${tag}</div>
+      <div class="meta">${sub}</div>
+    </div>
+    <div class="cost">${Number(x.cost).toFixed(2)} ₪</div>
+  </div>`;
+}
 function renderMaint(){
   const el=document.getElementById('maint-list'); if(!el) return;
-  yearbar('yearbar-maint', renderMaint);
+  yearbar('yearbar-maint', renderMaint); markLogSeg('maint');
   const items=[...(DB.maintenance||[])].filter(x=>new Date(x.date).getFullYear()===selYear).sort((a,b)=>b.date.localeCompare(a.date));
   if(!items.length){ el.innerHTML=`<div class="empty">${lang==='he'?('אין הוצאות תחזוקה בשנת '+selYear+'.<br>הקישו על + להוספה.'):('No maintenance expenses in '+selYear+'.<br>Tap + to add.')}</div>`; return; }
-  el.innerHTML=items.map(x=>{
-    const d=new Date(x.date), ds=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
-    const desc=x.desc?` · ${x.desc}`:"";
-    const tag = x.annual ? ` <span style="background:var(--teal);color:#fff;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:700">${t('annualTag')}</span>` : "";
-    const sub = x.annual ? `${ds}${desc} · ${t('perMonth')(( Number(x.cost)/12).toFixed(0))}` : `${ds}${desc}`;
-    return `<div class="row">
-      <button class="del" onclick="delMaint('${x.date}','${(x.cat||'').replace(/'/g,'')}','${(x.desc||'').replace(/'/g,'')}',${x.cost})"><i class="fa-solid fa-trash-can"></i></button>
-      <div style="flex:1;text-align:start">
-        <div class="d">${x.cat||''}${tag}</div>
-        <div class="meta">${sub}</div>
-      </div>
-      <div class="cost">${Number(x.cost).toFixed(2)} ₪</div>
-    </div>`;
-  }).join('');
+  if(logView('maint')==='month'){
+    let html='', curM=-1;
+    items.forEach(x=>{ const m=new Date(x.date).getMonth();
+      if(m!==curM){ curM=m; html+=`<div class="log-mhead">${heMonths()[m]} ${selYear}</div>`; }
+      html+=maintRow(x); });
+    el.innerHTML=html;
+  }else{
+    el.innerHTML=items.map(maintRow).join('');
+  }
 }
 function openMaint(){
   const date=prompt(t('pMaintDate'), new Date().toISOString().slice(0,10)); if(!date) return;
