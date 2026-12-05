@@ -451,13 +451,23 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   .nav .navplus:active{transform:scale(.9)}
   .nav .navplus span{display:none}
   .sheet .opt.settings i{background:var(--muted)}
+
+  .kpi.balance .val.pos{color:#1e8e3e} .kpi.balance .val.neg{color:#c0392b}
+  .sheet .opt.allow i{background:#1e8e3e} .sheet .opt.loan i{background:#8e44ad}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:14px;margin-top:10px;
+    font-size:15px;font-weight:700;box-shadow:var(--shadow);cursor:pointer}
+  .toggle-row input{width:22px;height:22px;accent-color:var(--blue)}
+
+  #chart-prefs .toggle-row{margin-top:8px;padding:11px 14px;font-size:14px}
 </style>
 </head>
 <body>
 <div class="appbar">
   <div>
     <h1><i class="fa-solid fa-car-side"></i> <span data-i18n="appTitle"></span></h1>
-    <div class="sub"><span data-i18n="appSub"></span> <span style="opacity:.75">· v1.4</span></div>
+    <div class="sub"><span data-i18n="appSub"></span> <span style="opacity:.75">· v1.18</span></div>
   </div>
 </div>
 
@@ -471,10 +481,14 @@ a { color: var(--color-link, var(--color-primary)); }</style>
     <div class="kpi"><i class="fa-solid fa-coins"></i><div class="lbl" data-i18n="kpiCpk"></div><div class="val" id="k-cpk">–<span class="unit" data-i18n="unitNis"></span></div></div>
     <div class="kpi"><i class="fa-solid fa-screwdriver-wrench"></i><div class="lbl" data-i18n="kpiMaint"></div><div class="val" id="k-maint">–<span class="unit" data-i18n="unitNis"></span></div></div>
     <div class="kpi blue"><i class="fa-solid fa-sack-dollar"></i><div class="lbl" data-i18n="kpiTrue"></div><div class="val" id="k-true">–<span class="unit" data-i18n="unitNis"></span></div></div>
+    <div class="kpi balance" id="kpi-balance" style="grid-column:1 / -1"><i class="fa-solid fa-scale-balanced"></i><div class="lbl" data-i18n="kpiBalance"></div><div class="val" id="k-balance">–<span class="unit" data-i18n="unitNis"></span></div><div class="hint" id="k-balance-sub" style="margin-top:4px"></div></div>
+    <div class="kpi" id="kpi-loan" style="grid-column:1 / -1;display:none"><i class="fa-solid fa-building-columns"></i><div class="lbl" data-i18n="kpiLoan"></div><div class="val" id="k-loan">–</div><div class="hint" id="k-loan-sub" style="margin-top:4px"></div></div>
   </div>
-  <div class="card"><h3 data-i18n="chartKm"></h3><div class="chart" id="c-km"></div></div>
-  <div class="card"><h3 data-i18n="chartFuel"></h3><div class="chart" id="c-fuel"></div></div>
-  <div class="card"><h3 data-i18n="chartCons"></h3><div class="chart" id="c-cons"></div></div>
+  <div class="card" id="card-km"><h3 data-i18n="chartKm"></h3><div class="chart" id="c-km"></div></div>
+  <div class="card" id="card-fuel"><h3 data-i18n="chartFuel"></h3><div class="chart" id="c-fuel"></div></div>
+  <div class="card" id="card-cons"><h3 data-i18n="chartCons"></h3><div class="chart" id="c-cons"></div></div>
+  <div class="card" id="card-total"><h3 data-i18n="chartTotal"></h3><div class="chart" id="c-total"></div></div>
+  <div class="card" id="card-bal"><h3 data-i18n="chartBal"></h3><div class="chart" id="c-bal"></div></div>
 </div>
 
 <!-- FILL-UPS -->
@@ -495,7 +509,7 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   <div class="hint" style="margin:0 2px 10px">💡 <span data-i18n="odoHint"></span></div>
   <div class="card" style="padding:10px 8px">
     <table>
-      <thead><tr><th data-i18n="thMonth"></th><th data-i18n="thOdo"></th><th data-i18n="thKm"></th><th data-i18n="thCons"></th></tr></thead>
+      <thead><tr><th data-i18n="thMonth"></th><th data-i18n="thKm"></th><th data-i18n="thFuelShort"></th><th data-i18n="thBal"></th></tr></thead>
       <tbody id="months-body"></tbody>
     </table>
   </div>
@@ -506,6 +520,14 @@ a { color: var(--color-link, var(--color-primary)); }</style>
 <div class="view" id="view-more">
   <div class="section-title" data-i18n="secLang"></div>
   <button class="btn ghost" id="langBtn" onclick="toggleLang()"><i class="fa-solid fa-language"></i> <span id="langBtnLabel"></span></button>
+
+  <div class="section-title" style="margin-top:22px" data-i18n="secDisplay"></div>
+  <label class="toggle-row">
+    <span data-i18n="showLoanCard"></span>
+    <input type="checkbox" id="prefShowLoan" onchange="togglePref('showLoan',this.checked)">
+  </label>
+  <div class="hint" style="margin:12px 2px 6px" data-i18n="showChartsLbl"></div>
+  <div id="chart-prefs"></div>
 
   <div class="section-title" style="margin-top:22px" data-i18n="secData"></div>
   <button class="btn primary" onclick="exportXlsx()"><i class="fa-solid fa-file-excel"></i> <span data-i18n="btnExcel"></span></button>
@@ -520,6 +542,14 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   <button class="btn ghost" onclick="setupGS()"><i class="fa-solid fa-link"></i> <span data-i18n="btnSetup"></span></button>
 
   <div class="hint" style="margin-top:14px;line-height:1.7" data-i18n="moreHint"></div>
+  <div class="section-title" style="margin-top:22px" data-i18n="secLoan"></div>
+  <div id="loan-status" class="hint" style="margin:0 2px 10px"></div>
+  <button class="btn ghost" onclick="setupLoan()"><i class="fa-solid fa-building-columns"></i> <span data-i18n="btnLoanSetup"></span></button>
+  <label class="toggle-row" id="loan-toggle-row" style="display:none">
+    <span data-i18n="loanInclude"></span>
+    <input type="checkbox" id="loanInclude" onchange="toggleLoanInclude()">
+  </label>
+
   <button class="btn ghost" style="margin-top:20px;color:#c0392b" onclick="resetAll()"><i class="fa-solid fa-trash"></i> <span data-i18n="btnReset"></span></button>
 </div>
 
@@ -537,6 +567,14 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   <div class="opt maint" onclick="closeSheet();openMaint()">
     <i class="fa-solid fa-screwdriver-wrench"></i>
     <div><span data-i18n="menuMaint"></span><span class="sub" data-i18n="menuMaintSub"></span></div>
+  </div>
+  <div class="opt allow" onclick="closeSheet();openAllowance()">
+    <i class="fa-solid fa-hand-holding-dollar"></i>
+    <div><span data-i18n="menuAllow"></span><span class="sub" data-i18n="menuAllowSub"></span></div>
+  </div>
+  <div class="opt loan" onclick="closeSheet();openLoanPayment()">
+    <i class="fa-solid fa-building-columns"></i>
+    <div><span data-i18n="menuLoan"></span><span class="sub" data-i18n="menuLoanSub"></span></div>
   </div>
   <div class="opt settings" onclick="closeSheet();nav('more')">
     <i class="fa-solid fa-gear"></i>
@@ -556,7 +594,7 @@ a { color: var(--color-link, var(--color-primary)); }</style>
 
 <script>
 /* ===== מעקב יאריס / Yaris Tracker — app logic (v0.3, bilingual) ===== */
-const START_KM = 9, PURCHASE = "2026-08-24";
+const START_KM = 9, PURCHASE = "2026-08-25";
 const YEARS = [2026,2027,2028,2029,2030];
 const KEY = "yaris_tracker_v1";
 const LANG_KEY = "yaris_lang";
@@ -576,109 +614,159 @@ const MONTHS = {
 };
 const T = {
   he:{
-    appTitle:"מעקב יאריס 2026", appSub:'נרכש 24/08/2026 · מד התחלתי 9 ק"מ',
+    appTitle:"מעקב יאריס 2026", appSub:'נרכש 25/08/2026 · קריאת מד התחלתית: 9 ק"מ',
     langBtn:"EN", secLang:"שפה", langLabel:"English / עברית",
-    kpiKm:'סה"כ ק"מ (שנה)', kpiFuel:'סה"כ דלק (שנה)', kpiCons:"צריכה ממוצעת", kpiCpk:'עלות לק"מ',
+    kpiKm:'סה"כ ק"מ (שנתי)', kpiFuel:'סה"כ דלק (שנתי)', kpiCons:"צריכה ממוצעת", kpiCpk:'עלות לק"מ',
     unitNis:" ₪", unitKmL:' ק"מ/ל',
-    chartKm:'ק"מ בחודש', chartFuel:"עלות דלק חודשית (₪)", chartCons:'צריכת דלק (ק"מ/ליטר)',
-    serMonthly:"חודשית", serCum:"ממוצע מצטבר",
+    chartKm:'ק"מ לחודש', chartFuel:"עלות דלק חודשית (₪)", chartCons:'צריכת דלק (ק"מ/ליטר)',
+    chartTotal:"עלות כוללת לחודש (דלק + תחזוקה, ₪)", chartBal:"מאזן חודשי (₪)",
+    serMonthly:"חודשי", serCum:"ממוצע מצטבר",
     fuelLog:"יומן תדלוקים",
-    odoHint:"הקש על שורת חודש כדי להזין או לערוך את קריאת המד שלו.",
+    odoHint:"הקישו על שורת חודש כדי להזין או לערוך את קריאת המד.",
     thMonth:"חודש", thOdo:"קריאת מד", thKm:'ק"מ', thCons:"צריכה",
-    btnOdo:"הזן קריאת מד (לפי חודש)",
-    secData:"נתונים", btnExcel:"ייצוא ל-Excel", btnBackup:"גיבוי נתונים (JSON)", btnRestore:"שחזור מגיבוי",
-    secGs:"גוגל שיטס", btnPush:"שלח לגוגל שיטס", btnPull:"משוך מגוגל שיטס", btnSetup:"הגדר / שנה חיבור",
-    moreHint:'💡 <b>הוספה למסך הבית:</b> פתח את תפריט הדפדפן ובחר "הוסף למסך הבית".<br>💾 הנתונים נשמרים במכשיר הזה. לגיבוי או מעבר למחשב — השתמש בייצוא.',
+    btnOdo:"הזנת קריאת מד",
+    secDisplay:"תצוגה", showLoanCard:"הצג כרטיס הלוואת רכב בסקירה", showChartsLbl:"גרפים להצגה בסקירה:",
+    secData:"נתונים", btnExcel:"ייצוא ל-Excel", btnBackup:"גיבוי (JSON)", btnRestore:"שחזור מגיבוי",
+    secGs:"Google Sheets", btnPush:"גיבוי ל-Google Sheets", btnPull:"שחזור מ-Google Sheets", btnSetup:"הגדרת חיבור",
+    moreHint:'💡 <b>הוספה למסך הבית:</b> פתחו את תפריט הדפדפן ובחרו "הוספה למסך הבית".<br>💾 הנתונים נשמרים במכשיר זה. לגיבוי או העברה למחשב — השתמשו בייצוא.',
     btnReset:"איפוס כל הנתונים",
     navDash:"סקירה", navFuel:"תדלוקים", navMonths:"חודשים", navMore:"עוד",
-    menuFuel:"הזנת תדלוק", menuFuelSub:"תאריך, ליטרים, עלות",
-    menuOdo:"הזנת ק\"מ", menuOdoSub:"קריאת מד בסוף החודש",
-    menuMaint:"הזנת הוצאת תחזוקה", menuMaintSub:"טסט, אגרה, ביטוח, טיפול…",
-    menuSettings:"הגדרות", menuSettingsSub:"ייצוא, גיבוי, גוגל שיטס, שפה",
-    kpiMaint:'תחזוקה (שנה)', kpiTrue:'עלות אמיתית לק"מ',
+    menuFuel:"הוספת תדלוק", menuFuelSub:"תאריך, ליטרים, עלות",
+    menuOdo:"הזנת קריאת מד", menuOdoSub:"קריאת מד בסוף החודש",
+    menuMaint:"הוספת הוצאת תחזוקה", menuMaintSub:"טסט, אגרה, ביטוח, טיפול…",
+    menuSettings:"הגדרות", menuSettingsSub:"ייצוא, גיבוי, Google Sheets, שפה",
+    kpiMaint:'תחזוקה (שנתי)', kpiTrue:'עלות כוללת לק"מ',
+    kpiBalance:"מאזן שנתי", menuAllow:"החזר הוצאות נסיעה", menuAllowSub:"סכום חודשי קבוע",
+    pAllow:"מהו החזר הוצאות הנסיעה החודשי (₪)?\nסכום קבוע — ניתן לעדכון בכל עת.",
+    tAllowSaved:"החזר הוצאות הנסיעה עודכן ✓",
+    balSurplus:(n)=>`✅ ההחזר מכסה — יתרה חיובית של ${n} ₪`, balDeficit:(n)=>`⚠️ עלות הרכב גבוהה מההחזר — יתרה שלילית של ${n} ₪`,
+    balNone:"הזינו החזר הוצאות נסיעה כדי לראות מאזן", balSub:(a,c)=>`החזר ${a} ₪ − עלות ${c} ₪`,
+    kpiLoan:"הלוואת רכב", menuLoan:"הזנת החזר הלוואה", menuLoanSub:"כמה הבנק גבה החודש",
+    secLoan:"הלוואת רכב", btnLoanSetup:"הגדרת הלוואה", loanInclude:"כלול החזר הלוואה בעלות ובמאזן",
+    pLoanHas:"האם נלקחה הלוואה עבור הרכב?\n\nאישור = כן, להגדיר הלוואה.\nביטול = אין / להסיר הלוואה.",
+    pLoanAmount:"סכום ההלוואה (₪):", pLoanTerms:"מספר תשלומים (חודשים):", pLoanFirst:"חודש התשלום הראשון (yyyy-mm):",
+    tLoanSaved:"פרטי ההלוואה נשמרו ✓", tLoanRemoved:"ההלוואה הוסרה",
+    pLoanPayMonth:"עבור איזה חודש ההחזר? (yyyy-mm):", pLoanPayAmount:"כמה הבנק גבה בפועל החודש (₪)?",
+    tLoanPaySaved:"החזר ההלוואה נרשם ✓", tLoanFirst:"תחילה הגדירו הלוואה בהגדרות",
+    loanStatusNone:"⚪ לא הוגדרה הלוואה", loanStatusOn:(n,t,paid,amt)=>`✅ הלוואה פעילה · שולמו ${n}/${t} תשלומים · ${paid} מתוך ${amt} ₪`,
+    loanSub:(paid,amt,left)=>`שולם ${paid} ₪ מתוך ${amt} ₪ · נותר ${left} ₪`,
+    loanPaysLabel:(n,tt)=>`${n} מתוך ${tt} תשלומים`,
+    loanInterest:(n)=>`ריבית מצטברת ${n} ₪`,
+    remOdo:(mn)=>`📏 תזכורת: הזינו את קריאת המד של סוף ${mn}.\n\nלפתוח עכשיו את מסך החודשים להזנה?`,
+    remLoan:(mn)=>`🏦 תזכורת: הגיע מועד החזר ההלוואה (15 לחודש).\n\nלהזין כעת כמה הבנק גבה עבור ${mn}?`,
+    remRenew:(y)=>`🔔 תזכורת חידוש שנתית (אוגוסט ${y}):\n\nזמן לחדש:\n🛡️ ביטוח חובה + מקיף\n🚗 מבחן רישוי (טסט)\n📄 אגרת רישוי\n\nלפתוח את מסך התחזוקה להזנה?`,
+    thBal:"מאזן", thFuelShort:"דלק ₪",
     navMaint:"תחזוקה", maintLog:"יומן תחזוקה",
-    maintCats:["טסט","אגרת רישוי","ביטוח","טיפול","תיקון","צמיגים","אחר"],
-    pMaintDate:"תאריך ההוצאה (yyyy-mm-dd):", pMaintCat:'קטגוריה — הקלד מספר:\n1) טסט\n2) אגרת רישוי\n3) ביטוח\n4) טיפול\n5) תיקון\n6) צמיגים\n7) אחר',
-    pMaintDesc:"תיאור קצר (אופציונלי):", pMaintCost:"עלות (₪):",
-    tMaintAdded:"הוצאת תחזוקה נוספה ✓",
+    maintCats:["מבחן רישוי (טסט)","אגרת רישוי","ביטוח","טיפול תקופתי","תיקון","צמיגים","אחר"],
+    pMaintDate:"תאריך ההוצאה (yyyy-mm-dd):", pMaintCat:'בחרו קטגוריה — הקלידו מספר:\n1) מבחן רישוי (טסט)\n2) אגרת רישוי\n3) ביטוח\n4) טיפול תקופתי\n5) תיקון\n6) צמיגים\n7) אחר',
+    pMaintDesc:"תיאור (אופציונלי):", pMaintCost:"עלות (₪):",
+    pMaintOther:"פרטו את סוג ההוצאה:",
+    tMaintAdded:"הוצאת התחזוקה נוספה ✓",
     cDelMaint:(d,cat,desc,c)=>`למחוק את ההוצאה הבאה?\n\n📅 ${d}\n🔧 ${cat}${desc?" · "+desc:""}\n💰 ${c} ₪\n\nלא ניתן לבטל פעולה זו.`,
-    tMaintDel:"ההוצאה נמחקה", emptyMaint:"אין הוצאות תחזוקה עדיין.<br>לחץ על + כדי להוסיף.",
-    liters:"ליטר", perL:'₪/ל', tapToEnter:"הקש להזנה",
+    tMaintDel:"ההוצאה נמחקה", emptyMaint:"אין עדיין הוצאות תחזוקה.<br>הקישו על + להוספה.",
+    cAnnual:"האם זו הוצאה שנתית שתיפרס על פני 12 חודשים?\n\nאישור = שנתית (נפרסת).\nביטול = הוצאה חד-פעמית.",
+    annualTag:"שנתי", perMonth:(n)=>`${n} ₪ לחודש`,
+    liters:"ליטר", perL:'₪/ליטר', tapToEnter:"הקישו להזנה",
     // prompts & toasts
-    pDate:"תאריך התדלוק (yyyy-mm-dd):", pBadDate:"פורמט תאריך לא תקין",
-    pLiters:"כמה ליטרים תדלקת?", pCost:"כמה שילמת (₪)?",
-    tFuelAdded:"תדלוק נוסף ✓", cDelFuel:(d,l,c)=>`למחוק את התדלוק הבא?\n\n📅 ${d}\n⛽ ${l} ליטר\n💰 ${c} ₪\n\nלא ניתן לבטל פעולה זו.`,
+    pDate:"תאריך התדלוק (yyyy-mm-dd):", pBadDate:"תבנית תאריך שגויה",
+    pLiters:"כמות ליטרים שתודלקה:", pCost:"סכום ששולם (₪):",
+    tFuelAdded:"התדלוק נוסף ✓", cDelFuel:(d,l,c)=>`למחוק את התדלוק הבא?\n\n📅 ${d}\n⛽ ${l} ליטר\n💰 ${c} ₪\n\nלא ניתן לבטל פעולה זו.`,
     tFuelDel:"התדלוק נמחק",
-    pMonth:"חודש (1-12):", tBadMonth:"חודש לא תקין",
-    odoLabel:(mn,y,cur)=>`קריאת מד בסוף ${mn} ${y} (ק"מ):\n\n`+(cur!=null?`הערך הנוכחי: ${cur}\nערוך אותו, או מחק הכל ואשר כדי לנקות.`:`הזן מספר.`),
-    tOdoDel:"הקריאה נמחקה", tBadNum:"מספר לא תקין", tOdoUpd:"קריאת מד עודכנה ✓",
-    cOdoChange:(mn,y,oldv,newv)=>`⚠️ שים לב — אתה משנה קריאת מד קיימת של ${mn} ${y}.\n\nמ-${oldv} ל-${newv} ק"מ.\nזה ישפיע על חישוב הק"מ והצריכה. להמשיך?`,
-    cOdoDelete:(mn,y,oldv)=>`⚠️ למחוק את קריאת המד של ${mn} ${y} (${oldv} ק"מ)?\n\nזה ישפיע על חישוב הק"מ של החודש. להמשיך?`,
-    cReset:(n)=>`⚠️ אזהרה: פעולה זו תמחק את כל הנתונים ותחזיר להתחלה.\n\nיימחקו ${n} תדלוקים וכל קריאות המד — ייתכן שזו עבודה של חודשים.\n\nהאם להמשיך?`,
-    cResetBackup:'מומלץ מאוד לגבות לפני איפוס.\n\nלחץ "אישור" כדי להוריד גיבוי עכשיו, או "ביטול" כדי להמשיך לאיפוס בלי גיבוי.',
-    tResetBackup:"גיבוי ירד — האיפוס בוטל",
-    pResetType:'אישור אחרון: הקלד את המילה  איפוס  כדי למחוק את כל הנתונים לצמיתות.',
+    pMonth:"חודש (1-12):", tBadMonth:"מספר חודש שגוי",
+    odoLabel:(mn,y,cur)=>`קריאת מד בסוף ${mn} ${y} (ק"מ):\n\n`+(cur!=null?`הערך הנוכחי: ${cur}\nערכו אותו, או מחקו אותו ואשרו כדי לנקות.`:`הזינו מספר.`),
+    tOdoDel:"קריאת המד נמחקה", tBadNum:"מספר שגוי", tOdoUpd:"קריאת המד עודכנה ✓",
+    cOdoChange:(mn,y,oldv,newv)=>`⚠️ שימו לב — עריכת קריאת מד קיימת של ${mn} ${y}.\n\nמ-${oldv} ל-${newv} ק"מ.\nהשינוי ישפיע על חישוב הק"מ והצריכה. להמשיך?`,
+    cOdoDelete:(mn,y,oldv)=>`⚠️ למחוק את קריאת המד של ${mn} ${y} (${oldv} ק"מ)?\n\nהמחיקה תשפיע על חישוב הק"מ של החודש. להמשיך?`,
+    cReset:(n)=>`⚠️ אזהרה: פעולה זו תמחק את כל הנתונים ותאפס לערכי התחלה.\n\nיימחקו ${n} תדלוקים וכל קריאות המד — ייתכן שמדובר בעבודה של חודשים.\n\nלהמשיך?`,
+    cResetBackup:'מומלץ מאוד לגבות לפני איפוס.\n\nבחרו "אישור" כדי להוריד גיבוי כעת, או "ביטול" כדי להמשיך באיפוס ללא גיבוי.',
+    tResetBackup:"הגיבוי הורד — האיפוס בוטל",
+    pResetType:'אישור סופי: הקלידו את המילה  איפוס  כדי למחוק את כל הנתונים לצמיתות.',
     resetWord:"איפוס", tResetCancel:"האיפוס בוטל", tResetDone:"הנתונים אופסו",
-    tBackup:"גיבוי נוצר ✓", tRestored:"שוחזר ✓", tBadFile:"קובץ לא תקין",
-    gsConnected:"✅ מחובר לגוגל שיטס", gsNot:'⚪ לא מחובר — לחץ "הגדר חיבור"',
-    pGsUrl:"הדבק את כתובת ה-Web App מ-Google Apps Script\n(מתחילה ב-https ומסתיימת ב-/exec):",
+    tBackup:"הגיבוי נוצר ✓", tRestored:"הנתונים שוחזרו ✓", tBadFile:"קובץ לא תקין",
+    gsConnected:"✅ מחובר ל-Google Sheets", gsNot:'⚪ לא מחובר — הקישו "הגדרת חיבור"',
+    pGsUrl:"הדביקו את כתובת ה-Web App מ-Google Apps Script\n(מתחילה ב-https ומסתיימת ב-/exec):",
     tGsBad:"כתובת לא תקינה", tGsSaved:"החיבור נשמר ✓", tGsCleared:"החיבור נותק",
-    tGsFirst:"תחילה חבר את גוגל שיטס", tGsSending:"שולח לגוגל שיטס…", tGsSent:"נשלח לגוגל שיטס ✓", tGsErr:"שגיאה בשליחה",
-    cPull:"משיכה תחליף את הנתונים באפליקציה באלו שבגיליון.\nמומלץ לגבות קודם. להמשיך?",
-    tPulling:"מושך מגוגל שיטס…", tPulled:"נמשך מהגיליון ✓", tPullBad:"לא התקבלו נתונים תקינים", tPullErr:"שגיאה במשיכה (בדוק את הכתובת)"
+    tGsFirst:"תחילה יש לחבר את Google Sheets", tGsSending:"מגבה ל-Google Sheets…", tGsSent:"הגיבוי הושלם ✓", tGsErr:"שגיאה בגיבוי",
+    cPull:"השחזור יחליף את הנתונים באפליקציה בנתונים שב-Google Sheets.\nמומלץ לגבות תחילה. להמשיך?",
+    tPulling:"משחזר מ-Google Sheets…", tPulled:"הנתונים שוחזרו ✓", tPullBad:"לא התקבלו נתונים תקינים", tPullErr:"שגיאה בשחזור (בדקו את הכתובת)"
   },
   en:{
-    appTitle:"Yaris Tracker 2026", appSub:"Bought 24/08/2026 · start odo 9 km",
+    appTitle:"Yaris Tracker 2026", appSub:"Purchased 25/08/2026 · starting odometer: 9 km",
     langBtn:"עב", secLang:"Language", langLabel:"עברית / English",
-    kpiKm:"Total km (year)", kpiFuel:"Total fuel (year)", kpiCons:"Avg consumption", kpiCpk:"Cost per km",
+    kpiKm:"Total km (annual)", kpiFuel:"Total fuel (annual)", kpiCons:"Avg. consumption", kpiCpk:"Cost per km",
     unitNis:" ₪", unitKmL:" km/L",
     chartKm:"Km per month", chartFuel:"Monthly fuel cost (₪)", chartCons:"Fuel consumption (km/L)",
-    serMonthly:"Monthly", serCum:"Cumulative avg",
-    fuelLog:"Fill-up log",
+    chartTotal:"Total cost per month (fuel + maintenance, ₪)", chartBal:"Monthly balance (₪)",
+    serMonthly:"Monthly", serCum:"Cumulative avg.",
+    fuelLog:"Fuel log",
     odoHint:"Tap a month row to enter or edit its odometer reading.",
     thMonth:"Month", thOdo:"Odometer", thKm:"Km", thCons:"km/L",
-    btnOdo:"Enter odometer (by month)",
-    secData:"Data", btnExcel:"Export to Excel", btnBackup:"Backup (JSON)", btnRestore:"Restore backup",
-    secGs:"Google Sheets", btnPush:"Send to Google Sheets", btnPull:"Pull from Google Sheets", btnSetup:"Set up / change link",
+    btnOdo:"Enter odometer reading",
+    secDisplay:"Display", showLoanCard:"Show car-loan card in overview", showChartsLbl:"Charts to show in overview:",
+    secData:"Data", btnExcel:"Export to Excel", btnBackup:"Backup (JSON)", btnRestore:"Restore from backup",
+    secGs:"Google Sheets", btnPush:"Back up to Google Sheets", btnPull:"Restore from Google Sheets", btnSetup:"Configure connection",
     moreHint:'💡 <b>Add to Home Screen:</b> open the browser menu and choose "Add to Home Screen".<br>💾 Data is stored on this device. Use export to back up or move to a computer.',
     btnReset:"Reset all data",
-    navDash:"Overview", navFuel:"Fill-ups", navMonths:"Months", navMore:"More",
+    navDash:"Overview", navFuel:"Fuel", navMonths:"Months", navMore:"More",
     menuFuel:"Add fill-up", menuFuelSub:"date, liters, cost",
-    menuOdo:"Add km", menuOdoSub:"odometer at month end",
-    menuMaint:"Add maintenance cost", menuMaintSub:"test, fees, insurance, service…",
+    menuOdo:"Enter odometer reading", menuOdoSub:"reading at month end",
+    menuMaint:"Add maintenance expense", menuMaintSub:"test, fees, insurance, service…",
     menuSettings:"Settings", menuSettingsSub:"export, backup, Google Sheets, language",
-    kpiMaint:"Maintenance (year)", kpiTrue:"True cost per km",
+    kpiMaint:"Maintenance (annual)", kpiTrue:"Total cost per km",
+    kpiBalance:"Annual balance", menuAllow:"Travel reimbursement", menuAllowSub:"fixed monthly amount",
+    pAllow:"What is your monthly travel reimbursement (₪)?\nFixed amount — editable anytime.",
+    tAllowSaved:"Travel reimbursement updated ✓",
+    balSurplus:(n)=>`✅ Reimbursement covers it — positive balance of ${n} ₪`, balDeficit:(n)=>`⚠️ Car costs exceed reimbursement — negative balance of ${n} ₪`,
+    balNone:"Enter a travel reimbursement to see the balance", balSub:(a,c)=>`reimbursement ${a} ₪ − cost ${c} ₪`,
+    kpiLoan:"Car loan", menuLoan:"Add loan payment", menuLoanSub:"what the bank charged this month",
+    secLoan:"Car loan", btnLoanSetup:"Set up loan", loanInclude:"Include loan payment in cost & balance",
+    pLoanHas:"Was a loan taken for the car?\n\nOK = yes, set up a loan.\nCancel = none / remove loan.",
+    pLoanAmount:"Loan amount (₪):", pLoanTerms:"Number of payments (months):", pLoanFirst:"First payment month (yyyy-mm):",
+    tLoanSaved:"Loan details saved ✓", tLoanRemoved:"Loan removed",
+    pLoanPayMonth:"Which month is this payment for? (yyyy-mm):", pLoanPayAmount:"What did the bank actually charge this month (₪)?",
+    tLoanPaySaved:"Loan payment recorded ✓", tLoanFirst:"Set up a loan in Settings first",
+    loanStatusNone:"⚪ No loan configured", loanStatusOn:(n,t,paid,amt)=>`✅ Loan active · ${n}/${t} payments made · ${paid} of ${amt} ₪`,
+    loanSub:(paid,amt,left)=>`paid ${paid} ₪ of ${amt} ₪ · ${left} ₪ remaining`,
+    loanPaysLabel:(n,tt)=>`${n} of ${tt} payments`,
+    loanInterest:(n)=>`interest to date ${n} ₪`,
+    remOdo:(mn)=>`📏 Reminder: enter the odometer reading for end of ${mn}.\n\nOpen the Months screen now to enter it?`,
+    remLoan:(mn)=>`🏦 Reminder: loan payment is due (15th of the month).\n\nEnter now what the bank charged for ${mn}?`,
+    remRenew:(y)=>`🔔 Annual renewal reminder (August ${y}):\n\nTime to renew:\n🛡️ Mandatory + comprehensive insurance\n🚗 Roadworthiness test\n📄 License fee\n\nOpen the maintenance screen to enter?`,
+    thBal:"Balance", thFuelShort:"Fuel ₪",
     navMaint:"Service", maintLog:"Maintenance log",
-    maintCats:["Test","License fee","Insurance","Service","Repair","Tires","Other"],
-    pMaintDate:"Expense date (yyyy-mm-dd):", pMaintCat:"Category — type a number:\n1) Test\n2) License fee\n3) Insurance\n4) Service\n5) Repair\n6) Tires\n7) Other",
-    pMaintDesc:"Short description (optional):", pMaintCost:"Cost (₪):",
+    maintCats:["Roadworthiness test","License fee","Insurance","Scheduled service","Repair","Tires","Other"],
+    pMaintDate:"Expense date (yyyy-mm-dd):", pMaintCat:"Select a category — type a number:\n1) Roadworthiness test\n2) License fee\n3) Insurance\n4) Scheduled service\n5) Repair\n6) Tires\n7) Other",
+    pMaintDesc:"Description (optional):", pMaintCost:"Cost (₪):",
+    pMaintOther:"Specify the expense type:",
     tMaintAdded:"Maintenance expense added ✓",
-    cDelMaint:(d,cat,desc,c)=>`Delete this expense?\n\n📅 ${d}\n🔧 ${cat}${desc?" · "+desc:""}\n💰 ${c} ₪\n\nThis cannot be undone.`,
+    cDelMaint:(d,cat,desc,c)=>`Delete this expense?\n\n📅 ${d}\n🔧 ${cat}${desc?" · "+desc:""}\n💰 ${c} ₪\n\nThis action cannot be undone.`,
     tMaintDel:"Expense deleted", emptyMaint:"No maintenance expenses yet.<br>Tap + to add.",
+    cAnnual:"Is this an annual expense to spread over 12 months?\n\nOK = annual (spread).\nCancel = one-time expense.",
+    annualTag:"annual", perMonth:(n)=>`${n} ₪/mo`,
     liters:"L", perL:"₪/L", tapToEnter:"tap to enter",
     pDate:"Fill-up date (yyyy-mm-dd):", pBadDate:"Invalid date format",
-    pLiters:"How many liters?", pCost:"How much did you pay (₪)?",
-    tFuelAdded:"Fill-up added ✓", cDelFuel:(d,l,c)=>`Delete this fill-up?\n\n📅 ${d}\n⛽ ${l} L\n💰 ${c} ₪\n\nThis cannot be undone.`,
+    pLiters:"Liters filled:", pCost:"Amount paid (₪):",
+    tFuelAdded:"Fill-up added ✓", cDelFuel:(d,l,c)=>`Delete this fill-up?\n\n📅 ${d}\n⛽ ${l} L\n💰 ${c} ₪\n\nThis action cannot be undone.`,
     tFuelDel:"Fill-up deleted",
-    pMonth:"Month (1-12):", tBadMonth:"Invalid month",
+    pMonth:"Month (1-12):", tBadMonth:"Invalid month number",
     odoLabel:(mn,y,cur)=>`Odometer at end of ${mn} ${y} (km):\n\n`+(cur!=null?`Current value: ${cur}\nEdit it, or clear it and confirm to remove.`:`Enter a number.`),
-    tOdoDel:"Reading deleted", tBadNum:"Invalid number", tOdoUpd:"Odometer updated ✓",
-    cOdoChange:(mn,y,oldv,newv)=>`⚠️ Note — you are changing an existing odometer reading for ${mn} ${y}.\n\nFrom ${oldv} to ${newv} km.\nThis affects km and consumption calculations. Continue?`,
+    tOdoDel:"Odometer reading deleted", tBadNum:"Invalid number", tOdoUpd:"Odometer reading updated ✓",
+    cOdoChange:(mn,y,oldv,newv)=>`⚠️ Note — editing an existing odometer reading for ${mn} ${y}.\n\nFrom ${oldv} to ${newv} km.\nThis affects km and consumption calculations. Continue?`,
     cOdoDelete:(mn,y,oldv)=>`⚠️ Delete the odometer reading for ${mn} ${y} (${oldv} km)?\n\nThis affects the month\u2019s km calculation. Continue?`,
-    cReset:(n)=>`⚠️ Warning: this will erase ALL data and reset to start.\n\n${n} fill-ups and all odometer readings will be deleted — possibly months of work.\n\nContinue?`,
-    cResetBackup:'Strongly recommended to back up first.\n\nPress "OK" to download a backup now, or "Cancel" to continue resetting without a backup.',
+    cReset:(n)=>`⚠️ Warning: this will erase ALL data and reset to starting values.\n\n${n} fill-ups and all odometer readings will be deleted — possibly months of work.\n\nContinue?`,
+    cResetBackup:'A backup before resetting is strongly recommended.\n\nPress "OK" to download a backup now, or "Cancel" to continue resetting without a backup.',
     tResetBackup:"Backup downloaded — reset cancelled",
     pResetType:'Final confirmation: type the word  RESET  to permanently delete all data.',
     resetWord:"RESET", tResetCancel:"Reset cancelled", tResetDone:"Data reset",
-    tBackup:"Backup created ✓", tRestored:"Restored ✓", tBadFile:"Invalid file",
-    gsConnected:"✅ Connected to Google Sheets", gsNot:'⚪ Not connected — tap "Set up link"',
+    tBackup:"Backup created ✓", tRestored:"Data restored ✓", tBadFile:"Invalid file",
+    gsConnected:"✅ Connected to Google Sheets", gsNot:'⚪ Not connected — tap "Configure connection"',
     pGsUrl:"Paste the Web App URL from Google Apps Script\n(starts with https, ends with /exec):",
-    tGsBad:"Invalid URL", tGsSaved:"Link saved ✓", tGsCleared:"Link cleared",
-    tGsFirst:"Connect Google Sheets first", tGsSending:"Sending to Google Sheets…", tGsSent:"Sent to Google Sheets ✓", tGsErr:"Send error",
-    cPull:"Pulling will replace the app's data with the sheet's data.\nBack up first is recommended. Continue?",
-    tPulling:"Pulling from Google Sheets…", tPulled:"Pulled from sheet ✓", tPullBad:"No valid data received", tPullErr:"Pull error (check the URL)"
+    tGsBad:"Invalid URL", tGsSaved:"Connection saved ✓", tGsCleared:"Connection removed",
+    tGsFirst:"Connect Google Sheets first", tGsSending:"Backing up to Google Sheets…", tGsSent:"Backup complete ✓", tGsErr:"Backup error",
+    cPull:"Restoring will replace the app's data with the data in Google Sheets.\nBacking up first is recommended. Continue?",
+    tPulling:"Restoring from Google Sheets…", tPulled:"Data restored ✓", tPullBad:"No valid data received", tPullErr:"Restore error (check the URL)"
   }
-};
+}
 let lang = store.get(LANG_KEY) || "he";
 function t(k){ return (T[lang] && T[lang][k]!=null) ? T[lang][k] : k; }
 function heMonths(){ return MONTHS[lang]; }
@@ -717,12 +805,27 @@ const SEED = {
     {date:"2026-11-04", liters:25.497, cost:187.40},
     {date:"2026-11-18", liters:24.282, cost:190.61}
   ],
-  maintenance:[],
+  maintenance:[
+    {date:"2026-08-31", cat:"ביטוח", desc:"ביטוח חובה", cost:1839, annual:true},
+    {date:"2026-08-25", cat:"ביטוח", desc:"ביטוח מקיף", cost:2470, annual:true}
+  ],
+  allowance:500,
+  loan:{enabled:true, amount:105000, terms:60, firstMonth:"2026-12", includeInCost:true},
+  loanPayments:[],
+  prefs:{showLoan:true, charts:{km:true,fuel:true,cons:true,total:true,bal:true}},
   odometer:{"2026-8":366,"2026-9":1847,"2026-10":2967,"2026-11":4218}
 };
 let DB = load();
 let selYear = 2026;
-function load(){ let d; try{ const r=store.get(KEY); if(r) d=JSON.parse(r);}catch(e){} if(!d) d=JSON.parse(JSON.stringify(SEED)); if(!Array.isArray(d.maintenance)) d.maintenance=[]; return d; }
+function load(){ let d; try{ const r=store.get(KEY); if(r) d=JSON.parse(r);}catch(e){} if(!d) d=JSON.parse(JSON.stringify(SEED)); if(!Array.isArray(d.maintenance)) d.maintenance=[]; if(typeof d.allowance!=="number") d.allowance=0;
+  if(!d.loan||typeof d.loan!=="object") d.loan={enabled:false,amount:0,terms:0,firstMonth:"",includeInCost:true};
+  if(typeof d.loan.includeInCost!=="boolean") d.loan.includeInCost=true;
+  if(!Array.isArray(d.loanPayments)) d.loanPayments=[];
+  if(!d.prefs||typeof d.prefs!=="object") d.prefs={};
+  if(typeof d.prefs.showLoan!=="boolean") d.prefs.showLoan=true;
+  if(!d.prefs.charts||typeof d.prefs.charts!=="object") d.prefs.charts={};
+  ["km","fuel","cons","total","bal"].forEach(k=>{ if(typeof d.prefs.charts[k]!=="boolean") d.prefs.charts[k]=true; });
+  return d; }
 function save(){ store.set(KEY, JSON.stringify(DB)); }
 
 /* ---------- calculations ---------- */
@@ -745,10 +848,74 @@ function monthData(year){
 function yearSummary(year){
   const md=monthData(year); let km=0,fuel=0,liters=0;
   md.forEach(r=>{ if(r.km)km+=r.km; if(r.fuel)fuel+=r.fuel; if(r.liters)liters+=r.liters; });
-  let maint=0;
-  (DB.maintenance||[]).forEach(x=>{ const d=new Date(x.date); if(d.getFullYear()===year) maint+=Number(x.cost)||0; });
-  return {km,fuel,liters,maint,cpk:km?fuel/km:null,cons:liters?km/liters:null,
-          trueCpk:km?(fuel+maint)/km:null};
+  const maint=yearMaint(year);
+  // active months = months that have any car cost (fuel or maintenance) or km driven
+  let active=0;
+  md.forEach(r=>{ const mMaint=monthMaint(year,r.m); if(r.km||r.fuel||mMaint>0) active++; });
+  const allow=(Number(DB.allowance)||0)*active;   // total allowance received over active months
+  // yearly loan payments actually recorded in this year
+  let loanY=0, loanIntY=0;
+  (DB.loanPayments||[]).forEach(p=>{ if(String(p.ym).split('-')[0]==String(year)){ loanY+=Number(p.paid)||0; const pr=loanPrincipalPerMonth(); loanIntY+=Math.max((Number(p.paid)||0)-pr,0); } });
+  const loanInc=(DB.loan&&DB.loan.enabled&&DB.loan.includeInCost)?loanIntY:0;
+  const carCost=fuel+maint+loanInc;                // total car cost (fuel + maintenance + loan if included)
+  const balance=allow-carCost;                     // +surplus / -deficit
+  return {km,fuel,liters,maint,loanY,loanInc,cpk:km?fuel/km:null,cons:liters?km/liters:null,
+          trueCpk:km?(fuel+maint+loanInc)/km:null,
+          allow,carCost,balance,active};
+}
+function monthMaint(year,m){
+  // cost attributed to a specific calendar month, spreading annual items over 12 months
+  let s=0;
+  (DB.maintenance||[]).forEach(x=>{
+    const cost=Number(x.cost)||0; const d=new Date(x.date);
+    if(x.annual){
+      // 12 equal parts starting at the item's month
+      const per=cost/12;
+      const startIdx=d.getFullYear()*12 + d.getMonth();   // absolute month index
+      const cellIdx=year*12 + (m-1);
+      if(cellIdx>=startIdx && cellIdx<startIdx+12) s+=per;
+    }else{
+      if(d.getFullYear()===year && d.getMonth()+1===m) s+=cost;
+    }
+  });
+  return s;
+}
+function yearMaint(year){
+  // total maintenance attributed to a calendar year (annual items counted only for their spread months that fall in this year)
+  let s=0; for(let m=1;m<=12;m++) s+=monthMaint(year,m); return s;
+}
+function monthLoan(year,m){
+  // actual loan payment recorded for this month (0 if none)
+  const key=`${year}-${m}`; let s=0;
+  (DB.loanPayments||[]).forEach(p=>{ if(p.ym===key) s+=Number(p.paid)||0; });
+  return s;
+}
+function loanPaidTotal(){
+  let s=0; (DB.loanPayments||[]).forEach(p=>s+=Number(p.paid)||0); return s;
+}
+function loanPaymentsCount(){ return (DB.loanPayments||[]).length; }
+function loanInterestTotal(){
+  let s=0; (DB.loanPayments||[]).forEach(p=>{ const pr=loanPrincipalPerMonth(); s+=Math.max((Number(p.paid)||0)-pr,0); }); return s;
+}
+function loanPrincipalPerMonth(){
+  // fixed principal portion = loan amount / number of terms (e.g. 105000/60 = 1750)
+  if(!DB.loan || !DB.loan.enabled) return 0;
+  const amt=Number(DB.loan.amount)||0, terms=Number(DB.loan.terms)||0;
+  return terms>0 ? amt/terms : 0;
+}
+function monthLoanInterest(year,m){
+  // interest = actual paid this month minus the fixed principal portion (never below 0)
+  const paid=monthLoan(year,m);
+  if(paid<=0) return 0;
+  const principal=loanPrincipalPerMonth();
+  return Math.max(paid-principal, 0);
+}
+// cost attributed to a month = fuel + maintenance (+ loan payment if included)
+function monthCarCost(year,m){
+  let c=monthMaint(year,m);
+  const md=monthData(year); const row=md[m-1]; if(row&&row.fuel) c+=row.fuel;
+  if(DB.loan&&DB.loan.enabled&&DB.loan.includeInCost) c+=monthLoanInterest(year,m);
+  return c;
 }
 function cumCons(year){ const md=monthData(year); let ck=0,cl=0; const a=[];
   md.forEach(r=>{ if(r.km&&r.liters){ck+=r.km;cl+=r.liters;} a.push(cl?+(ck/cl).toFixed(1):null); }); return a; }
@@ -773,6 +940,10 @@ function fmt(n,d=0){ return n==null?'–':Number(n).toLocaleString(lang==='he'?'
 function renderDash(){
   if(typeof Highcharts==='undefined') return;
   if(!document.getElementById('c-km')) return;
+  // apply display preferences: chart cards + loan card visibility
+  const P=(DB.prefs&&DB.prefs.charts)?DB.prefs.charts:{km:1,fuel:1,cons:1,total:1,bal:1};
+  const show=(id,on)=>{ const el=document.getElementById(id); if(el) el.style.display=on?'':'none'; };
+  show('card-km',P.km); show('card-fuel',P.fuel); show('card-cons',P.cons); show('card-total',P.total); show('card-bal',P.bal);
   yearbar('yearbar-dash', renderDash);
   const s=yearSummary(selYear), md=monthData(selYear);
   const km=document.getElementById('k-km'); if(!km) return;
@@ -782,6 +953,28 @@ function renderDash(){
   document.getElementById('k-cpk').innerHTML=(s.cpk?fmt(s.cpk,2):'–')+`<span class="unit">${t('unitNis')}</span>`;
   const km2=document.getElementById('k-maint'); if(km2) km2.innerHTML=fmt(s.maint,0)+`<span class="unit">${t('unitNis')}</span>`;
   const kt=document.getElementById('k-true'); if(kt) kt.innerHTML=(s.trueCpk?fmt(s.trueCpk,2):'–')+`<span class="unit">${t('unitNis')}</span>`;
+  const kb=document.getElementById('k-balance'), kbs=document.getElementById('k-balance-sub');
+  if(kb){
+    const allow=Number(DB.allowance)||0;
+    if(allow<=0){ kb.className='val'; kb.innerHTML='–'; if(kbs) kbs.textContent=t('balNone'); }
+    else{
+      const bal=s.balance; const sign=bal>=0?'+':'−'; const abs=fmt(Math.abs(bal),0);
+      kb.className='val '+(bal>=0?'pos':'neg');
+      kb.innerHTML=`${sign}${abs}<span class="unit">${t('unitNis')}</span>`;
+      if(kbs) kbs.textContent=t('balSub')(fmt(s.allow,0),fmt(s.carCost,0))+' · '+(bal>=0?t('balSurplus')(abs):t('balDeficit')(abs));
+    }
+  }
+  // loan KPI
+  const kl=document.getElementById('kpi-loan'), klv=document.getElementById('k-loan'), kls=document.getElementById('k-loan-sub');
+  if(kl){
+    if(DB.loan && DB.loan.enabled && (DB.prefs?DB.prefs.showLoan!==false:true)){
+      kl.style.display='block';
+      const amt=Number(DB.loan.amount)||0, paid=loanPaidTotal(), left=Math.max(amt-paid,0);
+      const n=loanPaymentsCount(), tt=Number(DB.loan.terms)||0;
+      if(klv) klv.innerHTML=`${fmt(left,0)}<span class="unit">${t('unitNis')}</span>`;
+      if(kls) kls.textContent=t('loanPaysLabel')(n,tt)+' · '+t('loanSub')(fmt(paid,0),fmt(amt,0),fmt(left,0))+' · '+t('loanInterest')(fmt(loanInterestTotal(),0));
+    }else{ kl.style.display='none'; }
+  }
   const cats=md.map(r=>r.name.length>4?r.name.slice(0,3):r.name);
   const base={chart:{backgroundColor:'transparent',spacing:[6,4,4,4]},title:{text:null},credits:{enabled:false},
     legend:{enabled:false},xAxis:{categories:cats,labels:{style:{fontSize:'9px'}}},
@@ -799,6 +992,18 @@ function renderDash(){
         {type:'line',name:t('serCum'),data:cumCons(selYear),color:'#1F4E78',lineWidth:3,
          dataLabels:{enabled:true,format:'{point.y:.1f}',style:{fontSize:'9px'}}}
       ]});
+    // total cost per month (fuel + maintenance)
+    const totals=md.map(r=>{ const mm=monthMaint(selYear,r.m); const ml=monthLoan(selYear,r.m); const tot=monthCarCost(selYear,r.m); return (r.fuel||mm>0||ml>0)?+tot.toFixed(0):null; });
+    Highcharts.chart('c-total',{...base,yAxis:{title:{text:null}},
+      series:[{type:'column',data:totals,color:'#8e44ad',borderRadius:4,
+        dataLabels:{enabled:true,format:'{point.y:,.0f}',style:{fontSize:'9px'}}}]});
+    // monthly balance (allowance - total cost); green if >=0 else red
+    const allow=Number(DB.allowance)||0;
+    const bals=md.map(r=>{ const mm=monthMaint(selYear,r.m); const ml=monthLoan(selYear,r.m); const cost=monthCarCost(selYear,r.m); const active=(r.km||r.fuel||mm>0||ml>0);
+      return (allow>0&&active)?+(allow-cost).toFixed(0):null; });
+    Highcharts.chart('c-bal',{...base,yAxis:{title:{text:null},plotLines:[{value:0,color:'#999',width:1}]},
+      series:[{type:'column',data:bals.map(v=>v==null?null:({y:v,color:v>=0?'#1e8e3e':'#c0392b'})),borderRadius:4,
+        dataLabels:{enabled:true,format:'{point.y:,.0f}',style:{fontSize:'9px'}}}]});
   }catch(e){ console.warn('chart render skipped:', e); }
 }
 
@@ -824,18 +1029,37 @@ function renderMonths(){
   const body=document.getElementById('months-body'); if(!body) return;
   yearbar('yearbar-months', renderMonths);
   const md=monthData(selYear);
+  const allow=Number(DB.allowance)||0;
   body.innerHTML=md.map(r=>{
-    const odoTxt=r.odo!=null?fmt(r.odo):`<span style="color:#b0b7c3">${t('tapToEnter')}</span>`;
+    const mMaint=monthMaint(selYear,r.m);
+    const cost=monthCarCost(selYear,r.m);
+    const active=(r.km||r.fuel||mMaint>0||monthLoan(selYear,r.m)>0);
+    let balCell='–';
+    if(allow>0 && active){
+      const b=allow-cost; const sign=b>=0?'+':'−';
+      balCell=`<span style="color:${b>=0?'#1e8e3e':'#c0392b'};font-weight:700">${sign}${fmt(Math.abs(b),0)}</span>`;
+    }
     return `<tr onclick="editOdo(${selYear},${r.m})" style="cursor:pointer">
-      <td>${r.name}</td><td class="n" style="color:var(--blue)">${odoTxt}</td>
-      <td class="n">${r.km!=null?fmt(r.km):'–'}</td><td class="n">${r.cons!=null?fmt(r.cons,1):'–'}</td>
+      <td>${r.name}</td>
+      <td class="n">${r.km!=null?fmt(r.km):'–'}</td>
+      <td class="n">${r.fuel!=null?fmt(r.fuel,0):'–'}</td>
+      <td class="n">${balCell}</td>
     </tr>`;
   }).join('');
 }
 
 function renderMore(){
-  const el=document.getElementById('gs-status'); if(!el) return;
-  el.innerHTML = (store.get("yaris_gs_url")||"") ? t('gsConnected') : t('gsNot');
+  const el=document.getElementById('gs-status'); if(el) el.innerHTML = (store.get("yaris_gs_url")||"") ? t('gsConnected') : t('gsNot');
+  const ls=document.getElementById('loan-status'), row=document.getElementById('loan-toggle-row'), cb=document.getElementById('loanInclude');
+  if(ls){
+    if(DB.loan && DB.loan.enabled){
+      const amt=Number(DB.loan.amount)||0, paid=loanPaidTotal(), n=loanPaymentsCount(), tt=Number(DB.loan.terms)||0;
+      ls.textContent=t('loanStatusOn')(n,tt,fmt(paid,0),fmt(amt,0));
+      if(row) row.style.display='flex';
+      if(cb) cb.checked=DB.loan.includeInCost!==false;
+    }else{ ls.textContent=t('loanStatusNone'); if(row) row.style.display='none'; }
+  }
+  renderChartPrefs();
 }
 
 /* ---------- actions ---------- */
@@ -886,9 +1110,14 @@ function exportXlsx(){
   const fu=[["תאריך/Date","ליטרים/Liters","עלות/Cost (₪)","מחיר לליטר/₪ per L"]];
   [...DB.fillups].sort((a,b)=>a.date.localeCompare(b.date)).forEach(f=>fu.push([f.date,f.liters,f.cost,+(f.cost/f.liters).toFixed(2)]));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(fu),"Fillups");
-  const mt=[["תאריך/Date","קטגוריה/Category","תיאור/Description","עלות/Cost (₪)"]];
-  [...(DB.maintenance||[])].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>mt.push([x.date,x.cat||"",x.desc||"",x.cost]));
+  const mt=[["תאריך/Date","קטגוריה/Category","תיאור/Description","עלות/Cost (₪)","שנתי/Annual"]];
+  [...(DB.maintenance||[])].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>mt.push([x.date,x.cat||"",x.desc||"",x.cost,x.annual?"Y":""]));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(mt),"Maintenance");
+  const ln=[["שדה/Field","ערך/Value"]];
+  if(DB.loan){ ln.push(["amount",DB.loan.amount||0],["terms",DB.loan.terms||0],["firstMonth",DB.loan.firstMonth||""],["includeInCost",DB.loan.includeInCost?"Y":""]); }
+  ln.push(["",""],["תשלום חודש/Month","שולם/Paid (₪)"]);
+  [...(DB.loanPayments||[])].sort((a,b)=>String(a.ym).localeCompare(String(b.ym))).forEach(p=>ln.push([p.ym,p.paid]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ln),"Loan");
   YEARS.forEach(y=>{ const md=monthData(y),s=yearSummary(y),cum=cumCons(y);
     const rows=[["Month","Odometer","Km","Fuel (₪)","₪/km","Liters","km/L","Cum km/L"]];
     md.forEach((r,i)=>rows.push([MONTHS.en[i], r.odo??"", r.km??"", r.fuel?+r.fuel.toFixed(2):"",
@@ -922,7 +1151,7 @@ async function pushGS(){
   const url=gsUrl(); if(!url){ toast(t('tGsFirst')); setupGS(); return; }
   toast(t('tGsSending'));
   try{ await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({fillups:DB.fillups,odometer:DB.odometer,maintenance:DB.maintenance})}); toast(t('tGsSent')); }
+    body:JSON.stringify({fillups:DB.fillups,odometer:DB.odometer,maintenance:DB.maintenance,allowance:DB.allowance,loan:DB.loan,loanPayments:DB.loanPayments})}); toast(t('tGsSent')); }
   catch(err){ toast(t('tGsErr')); }
 }
 async function pullGS(){
@@ -931,7 +1160,7 @@ async function pullGS(){
   toast(t('tPulling'));
   try{ const res=await fetch(url,{method:"GET"}); const data=await res.json();
     if(data && Array.isArray(data.fillups)){ DB.fillups=data.fillups.filter(f=>f.date&&f.liters&&f.cost);
-      DB.odometer=data.odometer||{}; if(Array.isArray(data.maintenance)) DB.maintenance=data.maintenance; save(); toast(t('tPulled')); nav('dash'); }
+      DB.odometer=data.odometer||{}; if(Array.isArray(data.maintenance)) DB.maintenance=data.maintenance; if(typeof data.allowance==='number') DB.allowance=data.allowance; if(data.loan&&typeof data.loan==='object') DB.loan=data.loan; if(Array.isArray(data.loanPayments)) DB.loanPayments=data.loanPayments; save(); toast(t('tPulled')); nav('dash'); }
     else toast(t('tPullBad')); }
   catch(err){ toast(t('tPullErr')); }
 }
@@ -944,11 +1173,13 @@ function renderMaint(){
   el.innerHTML=items.map(x=>{
     const d=new Date(x.date), ds=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
     const desc=x.desc?` · ${x.desc}`:"";
+    const tag = x.annual ? ` <span style="background:var(--teal);color:#fff;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:700">${t('annualTag')}</span>` : "";
+    const sub = x.annual ? `${ds}${desc} · ${t('perMonth')(( Number(x.cost)/12).toFixed(0))}` : `${ds}${desc}`;
     return `<div class="row">
       <button class="del" onclick="delMaint('${x.date}','${(x.cat||'').replace(/'/g,'')}','${(x.desc||'').replace(/'/g,'')}',${x.cost})"><i class="fa-solid fa-trash-can"></i></button>
       <div style="flex:1;text-align:start">
-        <div class="d">${x.cat||''}</div>
-        <div class="meta">${ds}${desc}</div>
+        <div class="d">${x.cat||''}${tag}</div>
+        <div class="meta">${sub}</div>
       </div>
       <div class="cost">${Number(x.cost).toFixed(2)} ₪</div>
     </div>`;
@@ -958,11 +1189,17 @@ function openMaint(){
   const date=prompt(t('pMaintDate'), new Date().toISOString().slice(0,10)); if(!date) return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast(t('pBadDate')); return; }
   const cats=t('maintCats');
-  const ci=parseInt(prompt(t('pMaintCat'),"1")); 
-  const cat=(ci>=1&&ci<=cats.length)?cats[ci-1]:cats[cats.length-1];
+  const ci=parseInt(prompt(t('pMaintCat'),"1"));
+  let cat=(ci>=1&&ci<=cats.length)?cats[ci-1]:cats[cats.length-1];
+  // if "Other" (last category) chosen -> ask what it is
+  if(ci===cats.length){
+    const other=(prompt(t('pMaintOther'),"")||"").trim();
+    if(other) cat = other;  // use the user's own label as the category
+  }
   const desc=(prompt(t('pMaintDesc'),"")||"").trim();
   const cost=parseFloat(prompt(t('pMaintCost'),"")); if(!cost) return;
-  DB.maintenance.push({date,cat,desc,cost}); save(); toast(t('tMaintAdded'));
+  const annual=confirm(t('cAnnual'));   // OK = spread over 12 months, Cancel = one-time
+  DB.maintenance.push({date,cat,desc,cost,annual}); save(); toast(t('tMaintAdded'));
   nav('maint'); renderDash();
 }
 function delMaint(date,cat,desc,cost){
@@ -970,6 +1207,54 @@ function delMaint(date,cat,desc,cost){
   if(!confirm(t('cDelMaint')(ds,cat,desc,cost))) return;
   const i=(DB.maintenance||[]).findIndex(x=>x.date===date&&Number(x.cost)===Number(cost)&&(x.cat||'')===cat&&(x.desc||'')===desc);
   if(i>-1){ DB.maintenance.splice(i,1); save(); renderMaint(); renderDash(); toast(t('tMaintDel')); }
+}
+
+/* ---------- travel allowance ---------- */
+function openAllowance(){
+  const cur=Number(DB.allowance)||0;
+  const ans=prompt(t('pAllow'), cur?String(cur):"");
+  if(ans===null) return;
+  const v=parseFloat(String(ans).replace(/[^0-9.]/g,""));
+  DB.allowance=isNaN(v)?0:v; save(); toast(t('tAllowSaved')); renderDash(); renderMonths();
+}
+
+/* ---------- car loan ---------- */
+function setupLoan(){
+  const has=confirm(t('pLoanHas'));
+  if(!has){ DB.loan={enabled:false,amount:0,terms:0,firstMonth:"",includeInCost:true}; save(); toast(t('tLoanRemoved')); renderMore(); renderDash(); return; }
+  const amount=parseFloat((prompt(t('pLoanAmount'), DB.loan&&DB.loan.amount?String(DB.loan.amount):"")||"").replace(/[^0-9.]/g,"")); if(!amount) return;
+  const terms=parseInt((prompt(t('pLoanTerms'), DB.loan&&DB.loan.terms?String(DB.loan.terms):"")||"").replace(/[^0-9]/g,"")); if(!terms) return;
+  const first=(prompt(t('pLoanFirst'), DB.loan&&DB.loan.firstMonth?DB.loan.firstMonth:"")||"").trim();
+  DB.loan={enabled:true, amount, terms, firstMonth:first, includeInCost:(DB.loan?DB.loan.includeInCost!==false:true)};
+  save(); toast(t('tLoanSaved')); renderMore(); renderDash();
+}
+function toggleLoanInclude(){
+  const cb=document.getElementById('loanInclude'); if(!cb||!DB.loan) return;
+  DB.loan.includeInCost=cb.checked; save(); renderDash(); renderMonths();
+}
+function openLoanPayment(){
+  if(!DB.loan||!DB.loan.enabled){ toast(t('tLoanFirst')); nav('more'); return; }
+  const ym=(prompt(t('pLoanPayMonth'), new Date().toISOString().slice(0,7))||"").trim();
+  if(!/^\d{4}-\d{1,2}$/.test(ym)){ toast(t('pBadDate')); return; }
+  const parts=ym.split('-'); const key=`${parseInt(parts[0])}-${parseInt(parts[1])}`;
+  const paid=parseFloat((prompt(t('pLoanPayAmount'),"")||"").replace(/[^0-9.]/g,"")); if(!paid) return;
+  DB.loanPayments.push({ym:key, paid}); save(); toast(t('tLoanPaySaved')); renderDash(); renderMonths();
+}
+
+/* ---------- display preferences ---------- */
+const CHART_KEYS=[["km","chartKm"],["fuel","chartFuel"],["cons","chartCons"],["total","chartTotal"],["bal","chartBal"]];
+function togglePref(which,val){
+  if(which==='showLoan'){ DB.prefs.showLoan=val; }
+  save(); renderDash();
+}
+function toggleChartPref(key,val){ DB.prefs.charts[key]=val; save(); renderDash(); }
+function renderChartPrefs(){
+  const box=document.getElementById('chart-prefs'); if(!box) return;
+  box.innerHTML=CHART_KEYS.map(([k,tk])=>`<label class="toggle-row">
+    <span>${t(tk)}</span>
+    <input type="checkbox" ${DB.prefs.charts[k]?'checked':''} onchange="toggleChartPref('${k}',this.checked)">
+  </label>`).join('');
+  const sl=document.getElementById('prefShowLoan'); if(sl) sl.checked=DB.prefs.showLoan!==false;
 }
 
 /* ---------- FAB action sheet ---------- */
@@ -987,12 +1272,65 @@ let tT;
 function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
   clearTimeout(tT); tT=setTimeout(()=>el.classList.remove('show'),2000); }
 
+/* ---------- in-app reminders (date-based, once per day) ---------- */
+function remSeen(key){ return store.get("rem_"+key)===todayStr(); }
+function remMark(key){ store.set("rem_"+key, todayStr()); }
+function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+
+function checkReminders(){
+  const now=new Date();
+  const y=now.getFullYear(), m=now.getMonth()+1, day=now.getDate();
+  const lastDay=new Date(y, m, 0).getDate();   // last day of current month
+
+  // --- odometer reminder: last day of month, or the 1st (for previous month) ---
+  // target month for the odometer reading:
+  let odoY=y, odoM=m, isLastDay=(day===lastDay), isFirst=(day===1);
+  if(isFirst){ // on the 1st, remind for the PREVIOUS month
+    odoM=m-1; odoY=y; if(odoM===0){ odoM=12; odoY=y-1; }
+  }
+  if(isLastDay || isFirst){
+    const key=`odo-${odoY}-${odoM}`;
+    const already=DB.odometer && DB.odometer[`${odoY}-${odoM}`]!=null;
+    if(!already && !remSeen(key)){
+      remMark(key);
+      if(confirm(t('remOdo')(heMonths()[odoM-1]+' '+odoY))){ selYear=odoY; nav('months'); editOdo(odoY,odoM); }
+      return; // one reminder per open
+    }
+  }
+
+  // --- annual renewal reminder: during August, once per year, until a renewal is recorded for this August ---
+  if(m===8){
+    const key=`renew-${y}`;
+    // consider it "done" if any maintenance item dated in August of this year exists (insurance/test/license)
+    const doneThisAug=(DB.maintenance||[]).some(x=>{ const d=new Date(x.date); return d.getFullYear()===y && d.getMonth()+1===8; });
+    if(!doneThisAug && !remSeen(key)){
+      remMark(key);
+      if(confirm(t('remRenew')(y))){ nav('maint'); openMaint(); }
+      return;
+    }
+  }
+
+  // --- loan payment reminder: on/after the 15th, if no payment recorded for this month ---
+  if(DB.loan && DB.loan.enabled && day>=15){
+    const key=`loan-${y}-${m}`;
+    const paidThis=(DB.loanPayments||[]).some(p=>p.ym===`${y}-${m}`);
+    if(!paidThis && !remSeen(key)){
+      remMark(key);
+      if(confirm(t('remLoan')(heMonths()[m-1]+' '+y))){ openLoanPayment(); }
+      return;
+    }
+  }
+}
+
 /* init — run only once the DOM is ready, retry charts until Highcharts loads */
+let _remDone=false;
 function boot(){
   try{ applyLang(); }catch(e){}
   if(typeof Highcharts==='undefined' || !document.getElementById('c-km')){
     setTimeout(boot, 120);   // DOM or charts lib not ready yet — retry
+    return;
   }
+  if(!_remDone){ _remDone=true; setTimeout(()=>{ try{ checkReminders(); }catch(e){} }, 400); }
 }
 if(document.readyState==='loading'){
   document.addEventListener('DOMContentLoaded', boot);
